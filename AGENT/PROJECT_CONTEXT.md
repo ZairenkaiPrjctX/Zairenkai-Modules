@@ -18,9 +18,9 @@
 | Area | Location | Status |
 |---|---|---|
 | Module scripts, installer stub, KernelSU/APatch WebUI | `module/` | Verified. Evidence: host shellcheck, POSIX sh integrity checks, Node captured-output tests, Chromium stand-in render, 2026-10-23. **Unverified** on a device |
-| Component lock | `components.lock.json` | **Proposed, not yet released:** Core `377ba45` (Android component-path validation fix), FAS `1c453db`, Tuning `0c226b2`, module 0.3.2. Requires the Modules CI/release workflow and a post-install device check. |
+| Component lock | `components.lock.json` | Verified. Evidence: file at `ac8954ef`: module `0.3.3`; Core `25e308f1`, FAS `3af15a15`, Tuning `1bd9c497`. The central Release assigns the published version (`module-v0.3.5` from this source base) and records the exact build matrix. Device validation remains pending. |
 | Assembler | `scripts/assemble.py` | Verified. Evidence: stand-in component tests (including GPL source and `SHA256SUMS`) and real arm64 NDK r27d archives, 2026-10-22/23. |
-| CI | `.github/workflows/ci.yml` | The published v0.3.1 Release workflow run 40483942101 succeeded at Modules `a3efff6` (2026-10-27). The proposed v0.3.2 component-lock change must run CI and Release again before publication. |
+| CI | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | Verified. Evidence: `dev` at `ac8954ef` has green CI runs; the central Release run 46240046305 passed and published `module-v0.3.5` with the manifest. Module changes still need CI and a central release before publication. |
 | Docs | `README.md`, `docs/` | Verified. Evidence: files present. |
 
 ## Key facts
@@ -49,9 +49,11 @@
   0.3.1 tests presence instead. Verified. Evidence: reproduced on host with files extracted at
   0644; fixed behavior covered by `tests/test_scripts.py`. **Unverified** on device until reinstalled.
 
-- Releases: `module.prop` has `updateJson` and the public v0.3.1 release is published. The
-  Release workflow run 40483942101 succeeded on 2026-10-27, building and checking the v0.3.1
-  artifact. The v0.3.2 change in this patch is not published or device-tested yet.
+- Releases: `module.prop`'s `updateJson` points at `Zairenkai-Release/releases/latest/download/update.json`.
+  The central Release publishes `module-v<version>` with the ZIP and `artifact-manifest.json`;
+  `module-v0.3.5` is published and pinned by the App (verified 2026-11-29). This repository's
+  workflow builds a candidate artifact only: its former draft job used the wrong repository and
+  `v<version>` tag and was removed. Device validation is still pending.
 
 ## Tuning path diagnosis (2026-10-27)
 

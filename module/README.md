@@ -14,9 +14,9 @@ One root module for Magisk, KernelSU and APatch that carries the Zairenkai syste
 - **Integrity:** every file is listed in `SHA256SUMS`. The installer refuses a package that does
   not match, and nothing starts at boot if a binary, script or WebUI file changed. Check by hand:
   `su -c /data/adb/modules/zairenkai/verify.sh`.
-- **Updates:** `updateJson` in `module.prop` points at the latest published GitHub release of
-  ZairenkaiPrjctX/Zairenkai-Modules, so your root manager offers new versions. The Zairenkai app
-  also tells you when a newer module is released.
+- **Updates:** `updateJson` in `module.prop` points at the latest published `module-v<version>`
+  release of `ZairenkaiPrjctX/Zairenkai-Release`, so your root manager offers new versions. The
+  Zairenkai app also tells you when a newer module is released.
 - **Action button / WebUI:** read-only status; FAS changes go through Core (KernelSU, APatch).
 - **Remove:** in the root manager. Uninstall restores what FAS and ztune changed, then deletes
   the data.

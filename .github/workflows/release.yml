@@ -1,17 +1,17 @@
-name: Release
+name: Module release candidate
 
-# Manual only, from dev. Builds Core, FAS and Tuning at the commits components.lock.json pins
-# (exactly as CI's module job), assembles the zairenkai module, checks every file against its
-# SHA256SUMS as the installer does, and uploads the zip, its .sha256, update.json and
-# changelog.md as a workflow artifact.
+# Builds Core, FAS and Tuning at the commits components.lock.json pins (exactly as CI's module
+# job), assembles the zairenkai module, checks every file against its SHA256SUMS as the installer
+# does, and uploads the zip, its .sha256, update.json, changelog.md and artifact-manifest.json as
+# a workflow artifact.
 #
-# With draft_release, a second job (the only one with write access) creates a DRAFT GitHub
-# release v<version> with those four files. Root managers poll
-# releases/latest/download/update.json (module.prop's updateJson), and the Zairenkai app reads
-# the release list: both see the version only after the maintainer publishes the draft.
+# Publishing is owned by Zairenkai-Release's unified-release workflow. It creates the
+# `module-v<version>` release in that repository, which is the URL baked into module.prop's
+# updateJson. This workflow never creates a release: a draft in this repository would point root
+# managers at URLs that cannot exist.
 on:
-  # A newly merged component lock creates a draft release automatically. It is never published
-  # without a maintainer reviewing the immutable artifact manifest and pressing Publish.
+  # Every change to the packaged module produces a verifiable candidate; the central Release
+  # workflow decides when a version is actually published.
   push:
     branches: [dev]
     paths:
@@ -19,11 +19,6 @@ on:
       - 'scripts/assemble.py'
       - 'module/**'
   workflow_dispatch:
-    inputs:
-      draft_release:
-        description: Create a draft GitHub release (the maintainer publishes it)
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -167,14 +162,15 @@ jobs:
       - name: Write the immutable artifact manifest
         env:
           SOURCE_COMMIT: ${{ github.sha }}
-          SOURCE_REPOSITORY: ${{ github.repository }}
         run: |
           python3 - dist <<'PY'
-          import hashlib, json, pathlib, sys
+          import hashlib, json, os, pathlib, sys
           out = pathlib.Path(sys.argv[1])
           lock = json.load(open('components.lock.json', encoding='utf-8'))
           update = json.load(open(out / 'update.json', encoding='utf-8'))
           version = lock['module']['version']
+          release_repository = lock['module']['release_repository']
+          release_tag = f'module-v{version}'
           asset_name = f'zairenkai-v{version}.zip'
           asset = out / asset_name
           if not asset.is_file():
@@ -185,16 +181,20 @@ jobs:
               raise SystemExit('module asset hash differs from the assembler SHA256SUMS output')
           if update.get('version') != f'v{version}':
               raise SystemExit('update.json version differs from components.lock.json')
+          base = f'https://github.com/{release_repository}/releases/download/{release_tag}'
+          if update.get('zipUrl') != f'{base}/{asset_name}' or update.get('changelog') != f'{base}/changelog.md':
+              raise SystemExit('update.json does not point at the central module-v release')
           components = []
           for c in lock['components']:
               components.append({k: c[k] for k in ('name', 'repository', 'commit')})
           manifest = {
               'schema_version': 1,
-              'repository': __import__('os').environ['SOURCE_REPOSITORY'],
-              'release_tag': f'v{version}',
+              'repository': lock['module']['repository'],
+              'release_repository': release_repository,
+              'release_tag': release_tag,
               'module_version': version,
               'module_version_code': update['versionCode'],
-              'source_commit': __import__('os').environ['SOURCE_COMMIT'],
+              'source_commit': os.environ['SOURCE_COMMIT'],
               'built_from': 'components.lock.json at the source commit',
               'components': components,
               'assets': [{'name': asset_name, 'size_bytes': asset.stat().st_size, 'sha256': sha}],
@@ -212,36 +212,3 @@ jobs:
             dist/changelog.md
             dist/artifact-manifest.json
           if-no-files-found: error
-
-  # Separate from the build so the write token never sits next to the build tools and their
-  # dependencies. Creates a draft only; publishing it is the maintainer's step.
-  draft:
-    name: draft GitHub release
-    needs: [build]
-    if: ${{ github.event_name == 'push' || inputs.draft_release }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: zairenkai-module-release
-          path: dist
-      - name: Create the draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          version=$(python3 -c 'import json; print(json.load(open("dist/update.json"))["version"])')
-          case "$version" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::bad version $version"; exit 1 ;; esac
-          if gh release view "$version" >/dev/null 2>&1; then
-            echo "::error::A release $version already exists. Raise the module version in components.lock.json."
-            exit 1
-          fi
-          (cd dist && sha256sum -c "zairenkai-$version.zip.sha256")
-          gh release create "$version" --draft --target "$SHA" \
-            --title "Zairenkai module $version" --notes-file dist/changelog.md \
-            "dist/zairenkai-$version.zip" "dist/zairenkai-$version.zip.sha256" dist/update.json dist/changelog.md dist/artifact-manifest.json
-          echo "Draft release $version created. Publish it on GitHub to offer it to root managers and the app." >> "$GITHUB_STEP_SUMMARY"

@@ -219,9 +219,21 @@ class HelpersTest(unittest.TestCase):
         # Uninstall: only this module's processes, and a symlinked data directory is not followed.
         self.assertNotIn("$(pidof", uninstall)
         self.assertIn('zr_own_pids "$1" "$bin"', uninstall)
-        self.assertLess(uninstall.index('if [ -L "$DATA" ]'), uninstall.index('rm -rf "$DATA"'))
+        self.assertLess(uninstall.index('[ -L "$DATA" ] && linked_data=1'), uninstall.index('rm -f "$DATA"'))
         for s in (service, uninstall, customize):
             self.assertIn("umask 077", s)
+
+    def test_disable_stops_the_report_loop_and_symlink_uninstall_stops_daemons(self):
+        service = (ROOT / "module/service.sh").read_text()
+        uninstall = (ROOT / "module/uninstall.sh").read_text()
+        report = service[service.index("report() {"):]
+        self.assertIn('[ ! -f "$MODDIR/disable" ]', report)
+        self.assertIn('[ ! -f "$MODDIR/remove" ]', report)
+        # A link planted after boot must not leave the daemons running or skip their shutdown.
+        self.assertLess(uninstall.index("stop zfasd"), uninstall.index('rm -f "$DATA"'))
+        self.assertLess(uninstall.index("stop zcored"), uninstall.index('rm -f "$DATA"'))
+        self.assertIn('if [ -z "$linked_data" ] && [ -x "$MODDIR/bin/ztune" ]', uninstall)
+        self.assertIn("zfasd restore skipped", uninstall)
 
 
 if __name__ == "__main__":

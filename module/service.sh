@@ -73,7 +73,7 @@ supervise() {
 # when the text changes.
 report() {
   shown=""
-  while [ ! -f "$MODDIR/remove" ]; do
+  while [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ]; do
     up="" down=""
     for d in zcored:core zfasd:fas; do
       n=${d%%:*} c=${d#*:}

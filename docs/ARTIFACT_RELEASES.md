@@ -6,11 +6,13 @@ organization repositories and proposes a PR with the new immutable commit SHAs a
 bump. It never pushes the proposal directly to `dev`. The real module CI is dispatched against the
 candidate branch and the synchronization job fails when it fails.
 
-After the pin PR is reviewed and merged, `release.yml` builds every locked component, assembles the
-root module, verifies its internal hashes and metadata, and writes `artifact-manifest.json`. The
-manifest includes the source commit, module version and version code, exact Core/FAS/Tuning commits,
-ZIP size and SHA-256. The workflow creates a **draft** GitHub release. A maintainer should inspect the
-run summary, changelog, artifact manifest and ZIP checksum before publishing it.
+After the pin PR is reviewed and merged, the central `Zairenkai-Release` `unified-release` workflow
+builds every locked component, assembles the root module, verifies its internal hashes and
+metadata, and writes `artifact-manifest.json`. The manifest includes the source commit, module
+version and version code, exact Core/FAS/Tuning commits, ZIP size and SHA-256. It publishes the
+`module-v<version>` release in that repository. The `release.yml` workflow in this repository only
+builds and uploads a candidate for review; it never creates a release, because the ZIP's
+`updateJson` points at the central release URLs.
 
 The App sync workflow consumes only a published release carrying the manifest. Once published, the
 App workflow can lock the immutable artifact automatically, but only through a PR and full-integration

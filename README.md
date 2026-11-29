@@ -58,20 +58,21 @@ Security model and its limits: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Releases and updates
 
-`module.prop` carries `updateJson`, so Magisk, KernelSU and APatch offer each **published** GitHub
-release of this repository as an update; the Zairenkai app also announces it. The **Release**
-workflow builds the module at the locked commits and creates a draft release (zip, `.sha256`,
-`update.json`, `changelog.md`) that a maintainer publishes: [docs/RELEASING.md](docs/RELEASING.md).
-What changed: [CHANGELOG.md](CHANGELOG.md).
+`module.prop` carries `updateJson`, so Magisk, KernelSU and APatch offer each **published**
+`module-v<version>` release of `ZairenkaiPrjctX/Zairenkai-Release` as an update; the Zairenkai app
+announces the same release. This repository's **Module release candidate** workflow builds and
+verifies the module at the locked commits and uploads the candidate plus its
+`artifact-manifest.json`. Publishing is owned by the central Release workflow:
+[docs/RELEASING.md](docs/RELEASING.md). What changed: [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
-A user has installed v0.3.1 on KernelSU 3.4.1, but the screenshot shows Core's Tuning capabilities
-reported as `PermissionRestricted`; this is not a completed runtime validation. The pending v0.3.2
-patch updates Core to include its Android `/data` ownership-validation fix. After a v0.3.2 build,
-reinstall/update and reboot, then collect `zcored discover`, `ztune capabilities`, and `ztune telemetry`
-from the read-only diagnostic script before considering Tuning validated. Writes remain disabled unless
-a device-exact hardware-tested profile authorizes them.
+The latest central release is `module-v0.3.5`; CI and the release gate pass, but a green build is
+not device validation. An earlier v0.3.1 screenshot on KernelSU 3.4.1 reported Tuning as
+`PermissionRestricted`; Core's `/data` ownership-validation fix is included in later builds but has
+not been rechecked on a device. Before treating Tuning as validated, reinstall/update, reboot, and
+collect `zcored discover`, `ztune capabilities`, and `ztune telemetry` with the read-only diagnostic
+script. Writes remain disabled unless a device-exact hardware-tested profile authorizes them.
 
 See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Build and test: [docs/BUILDING.md](docs/BUILDING.md).
 Disable, uninstall, recovery: [docs/RECOVERY.md](docs/RECOVERY.md).

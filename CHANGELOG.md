@@ -2,6 +2,15 @@
 
 ### Changed
 - Refresh Core, FAS and Tuning pins from their reviewed `dev` branch heads; this module version is a new immutable build candidate.
+- The module workflow now builds and verifies a release candidate only. The central
+  `Zairenkai-Release` workflow owns the `module-v<version>` release that `updateJson` points at;
+  the old draft release here used the wrong repository and tag. The candidate manifest records
+  `release_repository` and `release_tag: module-v<version>` to match the published one.
+
+### Fixed
+- `service.sh` stops reporting module state when the module is disabled, not only when it is removed.
+- `uninstall.sh` stops zcored and zfasd even when the data path has been replaced with a symlink,
+  while still refusing to write through or delete the link target.
 
 # Changelog
 
